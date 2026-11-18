@@ -18,6 +18,10 @@ bosun is a personal setup on top of **firstmate** by Kun Chen
 Install firstmate from its own repo. firstmate keeps its own licence. The licence of this repo
 (see [LICENSE](LICENSE)) covers only the content of this repo.
 
+The prompt in `share/bp/correct.md` is adapted from the `correct` skill of **pstack** by Lauren Tan
+(<https://github.com/cursor/plugins>, folder `pstack`, MIT licence). Its notice is in
+[share/bp/LICENSE-pstack](share/bp/LICENSE-pstack).
+
 ## What is in the repo
 
 | Folder or file | What it holds |
@@ -28,7 +32,9 @@ Install firstmate from its own repo. firstmate keeps its own licence. The licenc
 | `bin/wt` | Lists the worktrees of a project and shows the changes of one worktree as a pull-request page. It only reads. |
 | `share/wt/review.html` | The page template that `wt` uses. It has a VS Code look, in light and dark. |
 | `bin/gn` | Starts a gnhf overnight loop with caps on iterations, tokens and the wait for a rate limit. It does not start when every account is near its weekly limit. |
-| `bin/bp` | Runs backpass in a repo on the account that owns that repo, so each account learns only from its own sessions. |
+| `bin/bp` | Runs backpass in a repo on the account that owns that repo, so each account learns only from its own sessions. With `BP_LESSON_MODE=correct`, it also turns each lesson into a proposed ship task for a check (see "Lessons as checks" below). |
+| `share/bp/correct.md` | The prompt for `bp` in lesson mode `correct`. It is adapted from the pstack `correct` skill. `share/bp/LICENSE-pstack` holds its MIT notice. |
+| `test/bp.test.sh` | The tests for `bp`. Run `bash test/bp.test.sh`. They use stub `backpass` and `claude` programs, so they read no sessions and spend no tokens. |
 | `gnhf/config.example.yml` | The gnhf config. It sends each loop step through `claude-nm` on Sonnet. |
 | `hooks/agent-poll-guard` | A PreToolUse hook. It stops an agent that polls a status command in a loop. |
 | `hooks/crew-tool-guard` | A PreToolUse hook. It stops a worker that tries to start sub-agents or workflows. |
@@ -73,6 +79,17 @@ a loop around a status command at once. It tells the agent the one blocking comm
 Agent, Task, Workflow, TaskCreate and SendMessage tools in every session whose working directory is
 in a crew worktree. Direct sessions keep these tools. Both hooks block with exit code 2 and give the
 reason.
+
+**Lessons as checks (opt-in).** `bp` runs backpass, which reads your recent sessions in a repo and
+proposes lessons as prose for AGENTS.md. An agent can skip prose. `BP_LESSON_MODE=correct` adds one
+step after a full pass. Claude reads the proposal and puts each lesson on the ladder of the pstack
+`correct` skill: architecture first, then a type, then a lint whose error names the fix, then a test
+or hook, and prose last. For each lesson, it names the session or commit that shows the mistake and
+writes a proposed ship task. The task asks for proof that the new check fails on that past mistake.
+`bp` shows the rung for each lesson and writes the tasks to `.backpass/correct.md`. It files no
+task, it edits no file in the repo, and it refuses `bp <repo> apply`, so it never writes AGENTS.md.
+The default is `prose`: `bp` then runs backpass exactly as before. To go back, unset
+`BP_LESSON_MODE` or set it to `prose`.
 
 **Quota-aware account choice.** The status line of each session writes the live rate limits of its
 account to `<config dir>/.quota-cache.json`. `claude-acct pick` reads these files and prints the

@@ -1,0 +1,30 @@
+{
+  "edits": [
+    {
+      "changes": ["H1"],
+      "kind": "add",
+      "title": "Use the Money type for every price",
+      "rationale": "Two sessions added prices as raw floats and the totals were wrong.",
+      "instructions": [],
+      "evidence": [
+        {"polarity": "negative", "text": "const total = price * 1.18", "source": "claude · 00000000-0000-4000-8000-000000000001 · turn 12"},
+        {"polarity": "negative", "text": "amount: parseFloat(row.amount)", "source": "claude · 00000000-0000-4000-8000-000000000002 · turn 7"}
+      ]
+    },
+    {
+      "changes": ["H2"],
+      "kind": "add",
+      "title": "Run the schema check before a migration",
+      "rationale": "Two sessions shipped a migration that the schema check rejects.",
+      "instructions": [],
+      "evidence": [
+        {"polarity": "negative", "text": "npm run migrate", "source": "claude · 00000000-0000-4000-8000-000000000003 · turn 4"},
+        {"polarity": "negative", "text": "npm run migrate -- --force", "source": "claude · 00000000-0000-4000-8000-000000000004 · turn 9"}
+      ]
+    }
+  ],
+  "verdicts": [
+    {"instruction": "AG-003", "verdict": "strengthen", "positive": 1, "negative": 3, "note": "agents skip the release checklist"}
+  ],
+  "notes": []
+}

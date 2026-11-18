@@ -17,12 +17,27 @@
 #                   whose prefix matches the repo path wins, for example
 #                   "$HOME/work=$HOME/.claude-account-a".
 #                   A repo that matches no rule uses the first account in BOSUN_ACCOUNTS.
+# BP_LESSON_MODE    how bp turns lessons into changes. Absent means prose.
+#                   prose    bp runs backpass and nothing else, as it always did. `bp <repo> apply`
+#                            writes the accepted prose to AGENTS.md. This is the fallback.
+#                   correct  after a full pass, bp puts each lesson on the ladder of the pstack
+#                            `correct` skill (architecture, type, lint, test or hook, prose) and writes
+#                            proposed ship tasks to .backpass/correct.md. Each task names the session
+#                            or commit that shows the mistake and asks for proof that the new check
+#                            fails on it. bp files no task, edits no file in the repo, and refuses
+#                            `apply`, so it never writes AGENTS.md. The prompt is share/bp/correct.md.
 #
 # Cadence: every two weeks per repo. backpass caches evidence per session in .backpass/, so a run
 # only pays for sessions it has not read. A rule changes only when two sessions agree, so a repo
 # with fewer than about 5 sessions in the window produces nothing; widen with --since 90d or wait.
 # Models and clone roots for backpass itself are in ~/.config/backpass/config.json.
 set -euo pipefail
+
+mode=${BP_LESSON_MODE:-prose}
+case "$mode" in
+  prose|correct) ;;
+  *) echo "bp: BP_LESSON_MODE is '$mode'; use prose (the default) or correct" >&2; exit 2 ;;
+esac
 
 read -r -a ACCOUNTS <<<"${BOSUN_ACCOUNTS:-$HOME/.claude-account-a $HOME/.claude-account-b}"
 IFS=: read -r -a roots <<<"${BP_ROOTS:-${BOSUN_FM_HOME:-$HOME/Documents/firstmate}/projects}"
@@ -54,4 +69,71 @@ grep -qxF '.backpass/' "$exclude" 2>/dev/null || echo '.backpass/' >> "$exclude"
 
 echo "bp: $(basename "$repo") on the $(basename "$acct_dir" | sed 's/^\.claude-//') account" >&2
 cd "$repo"
-CLAUDE_CONFIG_DIR="$acct_dir" exec backpass "$@"
+if [ "$mode" = prose ]; then
+  CLAUDE_CONFIG_DIR="$acct_dir" exec backpass "$@"
+fi
+
+# Lesson mode correct. Only a full pass (no subcommand) makes lessons; other subcommands pass through.
+name=$(basename "$repo")
+case "${1:-}" in
+  apply)
+    echo "bp: the lesson mode is correct, so bp does not write AGENTS.md." >&2
+    echo "bp: give the ship tasks in $repo/.backpass/correct.md to the first mate," >&2
+    echo "bp: or apply the prose with: BP_LESSON_MODE=prose bp $name apply" >&2
+    exit 1 ;;
+  ""|-*) ;;
+  *) CLAUDE_CONFIG_DIR="$acct_dir" exec backpass "$@" ;;
+esac
+
+proposal=.backpass/proposal.json
+ladder=.backpass/correct.md
+prompt_file="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)/share/bp/correct.md"
+[ -f "$prompt_file" ] || { echo "bp: the ladder prompt $prompt_file is missing" >&2; exit 1; }
+
+before=$({ cksum < "$proposal"; } 2>/dev/null || true)
+CLAUDE_CONFIG_DIR="$acct_dir" backpass "$@" || exit $?
+after=$({ cksum < "$proposal"; } 2>/dev/null || true)
+if [ -z "$after" ] || { [ "$after" = "$before" ] && [ -s "$ladder" ]; }; then
+  echo "bp: no new lessons, so there is nothing to put on the ladder" >&2
+  exit 0
+fi
+
+# The ladder step only reads. The checksum of the repo state before and after is the wall:
+# if the step changes a tracked or untracked file, bp stops and says so.
+repo_state() { { git status --porcelain=v1 --untracked-files=all; git diff; git diff --cached; } | cksum; }
+state=$(repo_state)
+work=$(mktemp -d "${TMPDIR:-/tmp}/bp-correct.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+{
+  cat "$prompt_file"
+  printf '\n## Repo\n\n%s\n\n## The backpass proposal\n\n```json\n' "$name"
+  cat "$proposal"
+  printf '\n```\n'
+} > "$work/prompt.md"
+
+echo "bp: putting the lessons on the ladder (Opus, read only)" >&2
+# --no-session-persistence keeps this run out of the transcripts, so the next backpass pass does
+# not read it as a session. The appended system prompt stops a reply format from CLAUDE.md or
+# AGENTS.md from breaking the format that bp reads below.
+CLAUDE_CONFIG_DIR="$acct_dir" claude -p --model=opus --no-session-persistence --permission-mode=dontAsk \
+  --append-system-prompt="This is a batch run for the bp script, and a program reads the reply. Use only the reply format in the prompt. A reply format, headline or section layout from CLAUDE.md or AGENTS.md does not apply to this reply." \
+  --tools=Read,Grep,Glob,Bash \
+  --allowedTools="Read,Grep,Glob,Bash(git log:*),Bash(git show:*),Bash(git grep:*)" \
+  < "$work/prompt.md" > "$work/reply.md"
+[ -s "$work/reply.md" ] || { echo "bp: the ladder step returned nothing" >&2; exit 1; }
+mv "$work/reply.md" "$ladder"
+
+if [ "$(repo_state)" != "$state" ]; then
+  echo "bp: the ladder step changed the repo. Check git status and git diff before you continue." >&2
+  exit 1
+fi
+
+steps=$(awk '/^## [0-9]+\. /{n=$2; sub(/^## [0-9]+\. /, ""); t=$0; next}
+     /^Rung: /{sub(/^Rung: /, ""); printf "  %s [%s] %s\n", n, $0, t}' "$ladder")
+if [ -n "$steps" ]; then
+  echo "bp: the rung for each lesson in $name:" >&2
+  echo "$steps" >&2
+else
+  echo "bp: the reply has no 'Rung:' lines, so bp cannot show the rungs. Read the file." >&2
+fi
+echo "bp: the proposed ship tasks are in $repo/$ladder. bp filed nothing." >&2

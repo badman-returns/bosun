@@ -136,6 +136,7 @@ Set up bosun on this machine for me.
    | `FM_SUBAGENTS` | `1` lets the first mate start sub-agents. `--subagents` on `fm` also sets it. | `0` |
    | `BP_ROOTS` | Folders that hold the clones for `bp <name>`, separated by colons. | the `projects` folder of `BOSUN_FM_HOME` |
    | `BP_ACCOUNT_RULES` | Rules `<path prefix>=<config dir>` for `bp`, separated by spaces. The first match wins. | empty (the first account) |
+   | `BP_LESSON_MODE` | How `bp` turns lessons into changes. `prose`: backpass only, as before. `correct`: each lesson also becomes a proposed ship task for a check. | `prose` |
    | `GN_MAX_ITERATIONS`, `GN_MAX_TOKENS`, `GN_MAX_WAIT` | The caps that `gn` adds to a gnhf run. | `15`, `30000000`, `6h` |
 
    The status line shows "wrong git email" only when you set both `BOSUN_WORK_*` variables.
@@ -193,6 +194,16 @@ Set up bosun on this machine for me.
 
 11. **Optional: rule learning.** Install backpass. Set `BP_ACCOUNT_RULES` when your repos belong to
     more than one account. Run `bp <repo>` every two weeks in your busiest repos.
+
+    To get checks in place of prose, set `BP_LESSON_MODE=correct`. After each full pass, `bp` puts
+    each lesson on a ladder (architecture, type, lint, test or hook, prose) and writes proposed ship
+    tasks to `.backpass/correct.md` in the repo. Give the tasks that you accept to the first mate.
+    In this mode `bp <repo> apply` stops with a message, because `bp` never writes AGENTS.md. To go
+    back, unset `BP_LESSON_MODE` or set it to `prose`. You can also use prose for one command:
+    `BP_LESSON_MODE=prose bp <repo> apply`. To run the ladder again on the same proposal, delete
+    `.backpass/correct.md` and run `bp <repo>`.
+
+    Check: `bash test/bp.test.sh` in the bosun clone ends with `0 failed`.
 
 ## Check the setup
 

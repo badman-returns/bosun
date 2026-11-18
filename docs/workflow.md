@@ -106,6 +106,13 @@ Every two weeks, run backpass in your busiest repos. It reads your recent sessio
 proposes changes to its AGENTS.md and skills. It changes a rule only when two sessions agree, and it
 writes only what you accept.
 
+A rule in AGENTS.md is prose, and an agent can skip it. With `BP_LESSON_MODE=correct`, `bp` tries to
+make each lesson a check first. It tries architecture, then a type, then a lint whose error names the
+fix, then a test or hook, and prose last. It names the session or commit that shows the mistake, and
+it writes a proposed ship task with that proof in `.backpass/correct.md`. Read the tasks, and give
+the ones that you accept to the first mate. `bp` never writes AGENTS.md in this mode. The default
+mode, `prose`, stays as the fallback: unset `BP_LESSON_MODE` to use it again.
+
 ## Where the code lives
 
 ![Where the code lives](diagrams/4-where-the-code-lives.svg)
