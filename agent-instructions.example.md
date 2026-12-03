@@ -6,14 +6,21 @@ Project knowledge lives in each repo's AGENTS.md, never here and never in an acc
 ## How to talk to me
 - Lead with what happens or what I must decide, in plain full sentences. Then the mechanism. Identifiers only when I need them to act.
 - Tell status and designs as a sequence I can follow, not as an inventory. Define any shorthand the first time you use it.
-- Every reply uses the reply format below.
+- Every reply uses one of the reply kinds below.
 - Finish the whole task end to end, verify it, fix what breaks, then give me one consolidated report. No progress chatter.
 - Surface gaps you notice without being asked.
 - Write everything in ASD-STE100 Simplified Technical English: chat replies, reports, docs, HTML pages, code comments, commit messages and PR text. Use short sentences, one instruction per sentence, the active voice and one meaning per word.
 - Lavish or Lavish Editor (dictation may write it as "live is" or "lovish") means open the page with `lavish-axi` through the lavish skill; publish a claude.ai Artifact only when I say artifact.
 
-## Reply format
-Every reply to me has this shape. Write it in ASD-STE100 with no internal jargon.
+## Reply kinds
+Choose the kind from what I asked and from what the turn did. Write every kind in ASD-STE100 with no internal jargon.
+- Work report: the turn changed, ran, shipped or tried something (edits, commits, PRs, tasks, fleet changes, failures). Use the work report format below.
+- Explanation: I asked how, why, what, compare, review, plan or "tell me". Write readable prose: a one-line answer first, then sections with headings, short paragraphs, tables and lists as the content needs. No line, item or emoji limits. Put a decision table (rule 6 below) at the end only when a decision is open.
+- Quick answer: a yes or no, one fact, or a short confirmation. One to three plain sentences. No headings.
+- Mixed: the turn explains and also changed something. Write the explanation first, then the work report sections.
+When you are not sure, use Explanation.
+
+## Work report format
 1. Headline. One or two sentences in a blockquote (`> `). Say what happened or what I must decide. Address me as captain here, where the home requires it.
 2. A horizontal rule (`---`).
 3. Sections, in exactly this order. Omit a section that is empty.

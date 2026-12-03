@@ -35,6 +35,8 @@ The prompt in `share/bp/correct.md` is adapted from the `correct` skill of **pst
 | `bin/bp` | Runs backpass in a repo on the account that owns that repo, so each account learns only from its own sessions. With `BP_LESSON_MODE=correct`, it also turns each lesson into a proposed ship task for a check (see "Lessons as checks" below). |
 | `share/bp/correct.md` | The prompt for `bp` in lesson mode `correct`. It is adapted from the pstack `correct` skill. `share/bp/LICENSE-pstack` holds its MIT notice. |
 | `test/bp.test.sh` | The tests for `bp`. Run `bash test/bp.test.sh`. They use stub `backpass` and `claude` programs, so they read no sessions and spend no tokens. |
+| `bin/lavish-axi-session-hook` | A SessionStart hook for Lavish users. It lists only the Lavish sessions that wait for you, so the hook output stays under the 10,000-character limit. |
+| `test/lavish-session-hook.test.sh` | The tests for `lavish-axi-session-hook`. They use a stub `lavish-axi`. |
 | `gnhf/config.example.yml` | The gnhf config. It sends each loop step through `claude-nm` on Sonnet. |
 | `hooks/agent-poll-guard` | A PreToolUse hook. It stops an agent that polls a status command in a loop. |
 | `hooks/crew-tool-guard` | A PreToolUse hook. It stops a worker that tries to start sub-agents or workflows. |
@@ -42,6 +44,7 @@ The prompt in `share/bp/correct.md` is adapted from the `correct` skill of **pst
 | `statusline/statusline-command.sh` | The status line. It shows the branch, the model, the context use and the quota of every account. It also writes the quota file that `claude-acct` reads. |
 | `firstmate/crew-dispatch.example.json` | Dispatch rules. They give each task a model and an effort level. |
 | `firstmate/brief-include.example.md` | Standing rules that go into the brief of every worker. |
+| `firstmate/stow-guard.example` | The stow guard setting. It asks the first mate to /stow before a compaction, so you can restart it. |
 | `agent-instructions.example.md` | An example of global agent preferences, for `~/.agents/AGENTS.md`. |
 | `docs/setup.md` | The setup blueprint: the system diagram, the decisions, a prompt for your Claude, the install steps and the checks. |
 | `docs/workflow.md` | How I use the fleet: when to use it, a day of work, where knowledge lives, proof, and lessons. |
@@ -71,6 +74,12 @@ specification runs on Sonnet at medium effort. Work that needs judgement (archit
 data migrations, a bug with an unknown cause) runs on Opus at high effort. The default is Sonnet at
 high effort. The first mate itself runs on Opus with a 160k compact window, and no session gets the
 1M window.
+
+**Stow, then restart, before a compaction.** A compaction leaves the first mate at 85k to 110k
+tokens, so it compacts again after about 15 model calls. A fresh first mate starts near 60k. So
+bosun turns on firstmate's stow guard at 100k tokens (`firstmate/stow-guard.example`). The guard asks
+the first mate to run /stow. The first mate then tells you it is ready, and you restart it with the
+same `fm` command. `fm` links the setting into every session home.
 
 **Hooks stop polling and sub-agents.** Each turn re-reads the whole context, so a turn that only
 waits is expensive. `agent-poll-guard` counts status calls by class in a 10-minute window and blocks

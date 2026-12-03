@@ -43,6 +43,10 @@
 # 160k compacts at about 127k, leaving about 49k. Re-measure the baseline (the first turn's input
 # tokens in the session transcript) before you change it.
 #
+# A compaction leaves the first mate at 85k to 110k tokens, so it compacts again after about 15
+# model calls. A restart starts near 60k. So turn on firstmate's stow guard (config/stow-guard,
+# tokens=100000): it asks the first mate to /stow before the compaction, and then you restart it.
+#
 # Switching accounts mid-run: run `no-mistakes axi status` first; let active runs finish (the gate
 # spreads its own sessions across accounts through claude-nm, so the daemon never needs a restart);
 # quit this first mate; run `fm auto <session>`; then re-run bin/fm-pr-check.sh for each open PR,
@@ -174,6 +178,13 @@ fi
 # A copy, not a link: firstmate's memory-budget check refuses symlinked memory files.
 if [ "$home" != "$CODE" ] && [ -f "$CODE/data/captain-shared.md" ]; then
   install -m 0444 "$CODE/data/captain-shared.md" "$home/data/captain-shared.md"
+fi
+
+# stow guard: one opt-in file for every home. A link, so a change in the main home reaches all
+# homes. The guard only reads it. No main-home file means no link, and the guard is off.
+if [ "$home" != "$CODE" ]; then
+  if [ -f "$CODE/config/stow-guard" ]; then ln -sfn "$CODE/config/stow-guard" "$home/config/stow-guard"
+  elif [ -L "$home/config/stow-guard" ]; then rm -f "$home/config/stow-guard"; fi
 fi
 
 cd "$CODE"
