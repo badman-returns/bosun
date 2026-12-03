@@ -1,0 +1,9 @@
+# firstmate stow guard. Copy this file to config/stow-guard in the main firstmate home.
+# The fm launcher links it into every session home.
+# The guard asks the first mate to run /stow when its context reaches the token line,
+# or when the last /stow is older than the hour line. Then restart the first mate.
+# With a 160k compact window, Claude Code compacts near 127k and a fresh first mate
+# starts near 60k, so 100000 leaves room for the /stow pass before the compaction.
+# firstmate's own default is 300000, which suits only the 1M window.
+tokens=100000
+hours=24

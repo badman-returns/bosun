@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# lavish-axi-session-hook - SessionStart hook for Claude Code.
+# It runs `lavish-axi` and keeps its guidance, but it lists only the Lavish
+# sessions that have pending prompts. The full list (about 100 old sessions)
+# added about 28k characters to the start of every session.
+# It also drops the visual_guidance and playbooks blocks to stay under the
+# 10,000-character hook cap. `lavish-axi design` and the lavish skill give them.
+# Run `lavish-axi` directly to see every session.
+set -u
+out=$(lavish-axi 2>/dev/null) || exit 0
+printf '%s\n' "$out" | awk -F, '
+  /^sessions\[[0-9]+\]/ { insess = 1; hdr = $0; total = hdr; sub(/^sessions\[/, "", total); sub(/\].*/, "", total); next }
+  insess && /^  / { if ($(NF-1) + 0 > 0) rows[++n] = $0; next }
+  insess { insess = 0; flush() }
+  /^(visual_guidance|playbooks)\[/ { skip = 1; next }
+  skip && /^  / { next }
+  { skip = 0; print }
+  function flush(   h, i) {
+    h = hdr; sub(/^sessions\[[0-9]+\]/, "sessions[" n + 0 "]", h)
+    print "# Only sessions with pending prompts are listed (" n + 0 " of " total "). Run `lavish-axi` for all. Run `lavish-axi design` for the playbooks and visual guidance."
+    print h
+    for (i = 1; i <= n; i++) print rows[i]
+  }
+  END { if (insess) flush() }'

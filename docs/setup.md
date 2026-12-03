@@ -162,9 +162,22 @@ Set up bosun on this machine for me.
    ```sh
    cp ~/code/bosun/firstmate/crew-dispatch.example.json "$BOSUN_FM_HOME/config/crew-dispatch.json"
    cp ~/code/bosun/firstmate/brief-include.example.md "$BOSUN_FM_HOME/config/brief-include.md"
+   cp ~/code/bosun/firstmate/stow-guard.example "$BOSUN_FM_HOME/config/stow-guard"
+   ```
+
+   The stow guard needs a firstmate that has `bin/fm-stow-guard.sh` (upstream since November 2026).
+
+   Turn off plugins that the first mate never uses, only for the first mate. Their skill
+   descriptions use context in every turn. Put this in `$BOSUN_FM_HOME/.claude/settings.local.json`;
+   workers in other repos keep the plugin:
+
+   ```json
+   { "enabledPlugins": { "figma@claude-plugins-official": false } }
    ```
 
    Check: `jq .default "$BOSUN_FM_HOME/config/crew-dispatch.json"` prints the default model.
+   After `fm <account> <session>` starts a session, `ls -l "$BOSUN_FM_SESSIONS/<session>/config/stow-guard"`
+   shows a link to the file in the main home.
 
 8. **Your preferences.** Copy `agent-instructions.example.md` to `~/.agents/AGENTS.md` and change it
    to your preferences. Link it into each account as `CLAUDE.md`, so that every account reads the
@@ -204,6 +217,14 @@ Set up bosun on this machine for me.
     `.backpass/correct.md` and run `bp <repo>`.
 
     Check: `bash test/bp.test.sh` in the bosun clone ends with `0 failed`.
+
+12. **Optional: Lavish.** Lavish adds a SessionStart hook that runs `lavish-axi`. It lists every
+    old Lavish session, and a long list passes the 10,000-character hook limit, so Claude sees only
+    the first 2,000 characters. Copy `bin/lavish-axi-session-hook` to `~/.local/bin`, and set it as
+    the command of that hook in the `settings.json` of each account.
+
+    Check: `lavish-axi-session-hook | wc -c` prints less than 10000, and
+    `bash test/lavish-session-hook.test.sh` ends with `0 failed`.
 
 ## Check the setup
 
